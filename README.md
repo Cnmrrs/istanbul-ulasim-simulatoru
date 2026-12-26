@@ -18,6 +18,10 @@ Kurulum gerekmez. `dist` klasöründeki dosyalar bir arada durmalıdır. Gerçek
 - Gerçek güzergâhlar, duraklar ve yükseklik; sürerken gelen gerçek bina ve sokaklar
 - Otobüs, metrobüs ve vapurda direksiyon; raylı sistemlerde makas ve depo
 - Canlı veya seçilen hava, gerçek saat, ayarlanabilir trafik, kaza ve yol bakımı
+- Kariyer: vardiya, maaş, günün görevi, araç belgesi ve hat açma. Serbest sürüşte bütün hatlar açık
+- Yolcu modu: araca bin, yerini seç, camdan bak, istediğin durakta in
+- İsteğe bağlı arızalar: kapı, enerji, sinyal, motor ve hasta yolcu
+- Hatta göre araç renkleri; Ayasofya, Galata Kulesi, Kız Kulesi, Haydarpaşa gibi simge yapılar
 - Türkçe durak anonsları
 - İstanbul – Ankara, Konya – Karaman ve Sivas YHT hatları
 

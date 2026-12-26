@@ -67,6 +67,12 @@ Otobüs ve metrobüste W gaz, S fren pedalıdır: basılı tutulunca çalışır
 - Denetim: `node tools/check-yht.mjs`, `node tools/check-drive.mjs 1 "YHT/0,YHT/1" 0`.
 - Eksik anonsları eklemek için `uv run tools/build-anons.py anons.json <ara klasör> ek`.
 
+## Telefon
+
+- Dokunmatik cihazda (`MOB`) "Orta" kalite ara tampon kullanmadan doğrudan ekrana çizer (4x kenar yumuşatma, ışıma yok). `Game.adapt` çözünürlüğü kare süresine göre 1,1–2,25 kat arasında ayarlar.
+- Yeni `ShaderMaterial` eklerken `src/sky.js` içindeki `shaderMat` kullanılmalıdır; yoksa telefonda renkler koyu çıkar.
+- Düğmelerin düzeni `src/style.css` sonundaki `.tch` bölümündedir.
+
 ## Gerçek saat
 
 Saat "Şimdi" iken oyun bilgisayarın saatini kullanır (`nowH`, `Game.clock`); güneş İstanbul için tarihe göre hesaplanır (`sunAt`). Hazır saatlerde (Sabah, Öğle, Akşam, Gece) saat seferle birlikte ilerler.
@@ -110,3 +116,24 @@ Denetim: `OLAY=2 node tools/check-traffic.mjs 360 0 13`, `HELP=1 OLAY=2 node too
 - `src/world.js` `parkCars`: gerçek haritadaki ara sokaklarda kaldırım kenarına park etmiş araçlar. `dress` ve `roofTop`: yola yakın binalarda balkon, klima, tente, baca, su deposu.
 - `src/people.js`: eklemli insan modeli; yürüyüş, telefona bakma, şemsiye tutma gölgelendiricide hesaplanır.
 - `src/textures.js`: sekiz cephe ve on altı dükkân. Yanan pencereyi ve perdeyi `src/mesh.js` bina bina seçer.
+
+## Şehir ve araç modelleri
+
+- `src/flora.js`: ağaç türleri, çalı ve ot; hepsi tek seferde çizilir, rüzgârda sallanır.
+- `src/simge.js` ortak yapı parçalarını, `src/landmarks.js` simge yapıların yerlerini ve ölçülerini tutar. Biçimler sadeleştirilmiştir. Yeni yapı eklerken yerini `OTHER` listesine de yaz; yoksa üstüne sıradan bina gelir.
+- `src/filo.js`: hattın araç rengi, burnu ve kapı düzeni (`FILO`). Listede olmayan hat, türünün genel aracını kullanır. Marka ve işletme logosu kullanılmaz.
+
+## Yolcu modu
+
+- `src/salon.js`: pencereleri açık iç mekân, koltuklar, hat şeması ve sonraki durak levhası, yer değiştiren yolcular. İç mekân yalnız istendiğinde kurulur.
+- "Sürüş: Yolcu" seçilince araç otomatik gider. Koltuk düğmesi (`C`) yer değiştirir, "Burada in" kapılar açıkken yolculuğu bitirir. Elle sürerken de `4` ile içeriye bakılır.
+
+## Arızalar
+
+`src/ariza.js`: kapı, enerji, sinyal, motor arızası ve hasta yolcu. Varsayılan kapalıdır; sefer sayfasındaki "Arıza" satırından açılır. Ekrandaki kart ne yapılacağını söyler (`Q` ya da karttaki düğme). Arızada geçen süre gecikme sayılmaz, otomatik sürüş arızayı kendi giderir. Görevlerde arıza yoktur.
+
+Denetim: `node tools/check-ariza.mjs 60 0/3` (parça 0–2 aynı anda çalıştırılabilir).
+
+## Kariyer
+
+`src/kariyer.js`: üç seferlik vardiya, her gün değişen görev, maaş, kıdem, araç belgesi ve hat açma. Ücretler `ARAC`, kıdemler `LV` tablosundadır. Kayıt tarayıcıda `istsim.kar` adıyla durur. Serbest sürüşü etkilemez, orada bütün hatlar açıktır. Otomatik sürülen süre maaşı düşürür.

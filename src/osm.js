@@ -1,6 +1,6 @@
 // OpenStreetMap çevresi: sürüş sırasında OpenFreeMap'in ücretsiz vektör karolarını indirir (z14, yaklaşık 1,8 km),
 // binaları, sokakları ve yeşil alanları oyunun metre düzlemine çevirir. Ağ yoksa dünya hazır şehirle kurulur.
-import { decodeMVT } from './mvt.js'; import { LL, hash } from './data.js'; import { local } from './store.js';
+import { decodeMVT } from './mvt.js'; import { LL, hash, wild } from './data.js'; import { local } from './store.js';
 const Z = 14, N = 2 ** Z, META = 'https://tiles.openfreemap.org/planet', D2 = Math.PI / 180;
 const WANT = ['building', 'transportation', 'landcover', 'landuse', 'park', 'water'];
 const lonX = lon => (lon + 180) / 360 * N, latY = la => (1 - Math.asinh(Math.tan(la * D2)) / Math.PI) / 2 * N, xLon = x => x / N * 360 - 180, yLat = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / N))) / D2;
@@ -46,11 +46,14 @@ function cut(q, drop, R) { if (!drop || q.k === 'rail' || q.k === 'path') return
 // ---------- zemin resmi ----------
 const COL = { grass: '#7d8a5c', wood: '#5f7147', park: '#7a8b58', farmland: '#a19a6c', sand: '#cbbd96', rock: '#9b958a', wetland: '#6f7d5c', cemetery: '#74835a', pitch: '#5f8a55', playground: '#b59a74', school: '#a9a196', kindergarten: '#a9a196', university: '#a29e90', hospital: '#aaa49c', industrial: '#98958f', commercial: '#a09c95', retail: '#a39d95', residential: '#9c968c', railway: '#857f78', military: '#8b9070', stadium: '#8f938a', bus_station: '#8c8a86', plaza: '#b3aca0' };
 let grain = null; const noise = () => { if (grain) return grain; const c = grain = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128); for (let i = 0; i < 128 * 128; i++) { const v = 128 + (Math.random() - .5) * 90 | 0; d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v; d.data[i * 4 + 3] = 34; } x.putImageData(d, 0, 0); return c; };
-export function paint(L, x0, z0, S, px, base, drop) {
+// boş arazi: toprak, kuru ot ve çimen lekeleri; şehirde yer yer, dışarıda her yerde
+function meadow(g, x0, z0, S, dens) { const N = 72, st = S / N, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), d = x.createImageData(N, N), e = dens > .1, th = e ? .37 + Math.min(.12, dens * .13) : .3; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const X = x0 + (i + .5) * st, Z = z0 + (j + .5) * st, w = wild(X, Z), v = wild(Z + 700, X - 300), k = (j * N + i) * 4, a = Math.max(0, Math.min(1, (w - th) / .13)), soil = Math.max(0, Math.min(1, (w - th + .09) / .07)), m = v * 1.1; const G = [88 + m * 42, 102 + m * 24, 54 + m * 18], D = [136 + m * 14, 121 + m * 12, 93 + m * 10]; for (let q = 0; q < 3; q++) d.data[k + q] = D[q] + (G[q] - D[q]) * a; d.data[k + 3] = 255 * (e ? soil * .92 : .35 + .55 * soil); } x.putImageData(d, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, x0, z0, S, S); }
+export function paint(L, x0, z0, S, px, base, drop, dens = .5) {
   const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), k = px / S, hit = B => B[0] < x0 + S + 9 && B[2] > x0 - 9 && B[1] < z0 + S + 9 && B[3] > z0 - 9; g.fillStyle = base; g.fillRect(0, 0, px, px); g.setTransform(k, 0, 0, k, -x0 * k, -z0 * k); g.lineJoin = 'round';
   const ring = r => { r.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }, line = p => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); };
-  for (const o of L) for (const q of o.green) { if (!COL[q.k] || !hit(q.B)) continue; g.fillStyle = COL[q.k]; g.beginPath(); ring(q.r); q.h?.forEach(ring); g.fill('evenodd'); if (q.k === 'pitch') { g.strokeStyle = 'rgba(240,240,235,.7)'; g.lineWidth = .18; g.stroke(); } }
-  // bina diplerindeki beton
+  meadow(g, x0, z0, S, dens); const GRN = { grass: 1, wood: 1, park: 1, wetland: 1, cemetery: 1, farmland: 1 }, HARD = { pitch: 1, playground: 1, plaza: 1, railway: 1, sand: 1, rock: 1 };
+  for (const o of L) for (const q of o.green) { if (!COL[q.k] || !hit(q.B)) continue; g.globalAlpha = HARD[q.k] ? .95 : GRN[q.k] ? .72 : .22; g.fillStyle = COL[q.k]; g.beginPath(); ring(q.r); q.h?.forEach(ring); g.fill('evenodd'); if (q.k === 'pitch') { g.strokeStyle = 'rgba(240,240,235,.7)'; g.lineWidth = .18; g.stroke(); } }
+  g.globalAlpha = 1; // bina diplerindeki beton
   g.fillStyle = 'rgba(150,146,139,.85)'; g.strokeStyle = 'rgba(150,146,139,.85)'; g.lineWidth = 3; g.beginPath(); for (const o of L) for (const b of o.b) if (Math.abs(b.x - x0 - S / 2) < S && Math.abs(b.z - z0 - S / 2) < S) ring(b.r); g.stroke();
   const R = []; for (const o of L) for (const q of o.road) if (hit(q.B)) cut(q, drop, R); const car = q => q.k !== 'path' && q.k !== 'track' && q.k !== 'rail' && q.k !== 'pier'; g.lineCap = 'round';
   for (const q of R) if (q.k === 'path' || q.k === 'pier' || q.k === 'track') { g.strokeStyle = q.k === 'track' ? '#a08f74' : '#b9b1a4'; g.lineWidth = q.w; line(q.p); g.stroke(); }

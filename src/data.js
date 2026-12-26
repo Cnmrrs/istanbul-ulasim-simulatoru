@@ -92,6 +92,9 @@ const BOG = [[41.25, 29.12], [41.178, 29.081], [41.15, 29.068], [41.12, 29.083],
 export function side(x, z) { const la = 41.03 - z / 111050, lo = 29 + x / (Math.cos(41.03 * Math.PI / 180) * 111320); let i = 0; while (i < BOG.length - 2 && la < BOG[i + 1][0]) i++; const a = BOG[i], b = BOG[i + 1], f = Math.max(0, Math.min(1, (a[0] - la) / (a[0] - b[0]))); return lo > a[1] + (b[1] - a[1]) * f ? 'an' : 'av'; }
 export const LL = (lat, lon) => [(lon - 29) * Math.cos(41.03 * Math.PI / 180) * 111320, -(lat - 41.03) * 111050];
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// yabani zemin: 0 düz, 1 otluk; zemin resmi ile otlar aynı alanı kullanır
+const vh = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }, vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z); let a = x - i, b = z - j; a *= a * (3 - 2 * a); b *= b * (3 - 2 * b); return (vh(i, j) * (1 - a) + vh(i + 1, j) * a) * (1 - b) + (vh(i, j + 1) * (1 - a) + vh(i + 1, j + 1) * a) * b; };
+export const wild = (x, z) => vn(x / 27, z / 27) * .58 + vn(x / 9.5 + 40, z / 9.5) * .28 + vn(x / 3.4, z / 3.4 + 90) * .14;
 export function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
 
 // Boğaz köprüleri: ad, enlem, boylam, orta açıklık, kule boyu, tabla kotu, arka halat boyu

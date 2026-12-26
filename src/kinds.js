@@ -1,4 +1,5 @@
 // Araç ve altyapı tanımları. Hızlar km/sa, uzunluklar m.
+import { livery } from './filo.js';
 const base = {
   metro: { vmax: 80, acc: 1.05, brk: 1.15, eb: 1.9, len: 22.2, cars: 4, w: 3.05, h: 3.65, floor: 1.1, eye: 2.45, plat: 130, alat: .95, grade: .045, depth: 20, station: 55, smooth: 22, opp: -3.9, jerk: 1 },
   marmaray: { vmax: 105, acc: .95, brk: 1, eb: 1.7, len: 22.5, cars: 5, w: 3.1, h: 3.85, floor: 1.15, eye: 2.65, plat: 180, alat: 1, grade: .024, depth: 20, station: 60, smooth: 26, opp: -4.2, jerk: .8, cat: 1 },
@@ -18,5 +19,5 @@ const per = {
   T4: { vmax: 60 }, T6: { vmax: 60, cars: 5, plat: 60 }, F3: { vmax: 40 }, F2: { nost: 1, len: 16, cars: 1, vmax: 25 }, B2: { cars: 5 },
   '34': {}, 
 };
-export function spec(line) { const s = { kind: line.k, tunnel: 'bore', cat: 0, ...base[line.k], ...(per[line.r] || {}) }; s.train = s.len * s.cars; s.plat = Math.max(s.plat, s.train + 4); if (line.k === 'bus' && /havaist|havabüs/i.test(line.o || '')) s.vmax = 90; else if (line.k === 'bus' && line.v[0].L / line.v[0].s.length > 1500) s.vmax = 70; return s; }
+export function spec(line) { const s = { kind: line.k, tunnel: 'bore', cat: 0, ...base[line.k], ...(per[line.r] || {}) }; s.fleet = livery(line); s.train = s.len * s.cars; s.plat = Math.max(s.plat, s.train + 4); if (line.k === 'bus' && /havaist|havabüs/i.test(line.o || '')) s.vmax = 90; else if (line.k === 'bus' && line.v[0].L / line.v[0].s.length > 1500) s.vmax = 70; return s; }
 export const isRail = k => k === 'metro' || k === 'marmaray' || k === 'yht' || k === 'tram' || k === 'funicular';
