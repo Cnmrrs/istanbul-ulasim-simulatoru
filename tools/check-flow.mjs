@@ -1,0 +1,13 @@
+// TomTom karosu okuyucusunu sahte bir karoyla sınar (anahtar ve internet istemez).
+import { build } from 'esbuild'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { pathToFileURL } from 'url';
+const out = await build({ stdin: { contents: `export * from './src/traffic.js'; export * from './src/osm.js'; export * from './src/data.js';`, resolveDir: '.' }, bundle: true, format: 'esm', platform: 'node', write: false, loader: { '.gz': 'base64' } });
+const f = path.join(os.tmpdir(), `istsim-flow-${process.pid}.mjs`); fs.writeFileSync(f, out.outputFiles[0].text); const { Flow, tileMid, LL, side, tileOf } = await import(pathToFileURL(f)); fs.unlinkSync(f);
+const vi = n => { const o = []; while (n > 127) { o.push(n % 128 | 128); n = Math.floor(n / 128); } o.push(n); return o; }, S = s => [...Buffer.from(s)], L = (t, b) => [...vi(t << 3 | 2), ...vi(b.length), ...b], zz = n => n < 0 ? -n * 2 - 1 : n * 2, D = v => { const b = Buffer.alloc(8); b.writeDoubleLE(v); return [3 << 3 | 1, ...b]; };
+const line = (x, y, dx, dy, tags) => L(2, [...L(2, tags), 24, 2, ...L(4, [9, ...vi(zz(x)), ...vi(zz(y)), 10, ...vi(zz(dx)), ...vi(zz(dy))])]);
+// batıdan doğuya .3 (kilit), doğudan batıya .9 (açık)
+const layer = [...L(1, S('Traffic flow')), ...line(0, 2048, 4096, 0, [0, 0]), ...line(4096, 2040, -4096, 0, [0, 1]), ...L(3, S('traffic_level')), ...L(4, D(.3)), ...L(4, D(.9)), 40, ...vi(4096), 120, 2], tile = Uint8Array.from(L(3, layer));
+const k = '9511,6143', [x, z] = tileMid(k); let url = ''; globalThis.fetch = async u => { url = u; return u.includes('6143.pbf') ? { ok: true, status: 200, arrayBuffer: async () => tile.buffer.slice(tile.byteOffset, tile.byteOffset + tile.byteLength) } : { ok: false, status: 403 }; };
+const F = new Flow('deneme'); F.want(x, z); await new Promise(r => setTimeout(r, 50)); const T = (n, a, b) => { const ok = a === b; console.log(ok ? 'tamam' : 'HATA', n, a); if (!ok) process.exitCode = 1; };
+T('adres', url, 'https://api.tomtom.com/traffic/map/4/tile/flow/relative/14/9511/6143.pbf?key=deneme'); T('doğuya', F.at(x, z, 1, 0, 26), .3); T('batıya', F.at(x, z, -1, 0, 26), .9); T('dik yol', F.at(x, z, 0, 1, 26), null); T('uzak', F.at(x, z + 200, 1, 0, 26), null);
+F.want(x, z + 2500); await new Promise(r => setTimeout(r, 50)); T('kötü anahtar', F.bad, true);
+for (const [n, la, lo, s] of [['Üsküdar', 41.026, 29.015, 'an'], ['Beşiktaş', 41.042, 29.007, 'av'], ['Ortaköy', 41.047, 29.026, 'av'], ['Kadıköy', 40.99, 29.022, 'an'], ['Eminönü', 41.017, 28.975, 'av'], ['Beykoz', 41.133, 29.1, 'an'], ['Sarıyer', 41.167, 29.055, 'av'], ['Büyükada', 40.874, 29.128, 'an'], ['Kandilli', 41.074, 29.058, 'an'], ['Bebek', 41.077, 29.043, 'av']]) T(n, side(...LL(la, lo)), s);

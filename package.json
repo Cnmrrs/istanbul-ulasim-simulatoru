@@ -1,0 +1,19 @@
+{
+  "name": "istanbul-ulasim-simulatoru",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node tools/build-data.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/overpass": "^6.0.0",
+    "@fontsource-variable/overpass-mono": "^6.0.0",
+    "pngjs": "^7.0.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

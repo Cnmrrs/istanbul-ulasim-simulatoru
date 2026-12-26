@@ -1,0 +1,21 @@
+// Metrobüs yolunun bölümlerini OpenStreetMap'ten çıkarır: L soldan gidiş (karşı yön sağda), R sağdan gidiş, M normal trafikle karışık yol.
+// node tools/build-metrobus.mjs → data/metrobus.json  { hat: [ yön başına [metre, bölüm, metre, bölüm…] ] }
+import fs from 'fs'; import zlib from 'zlib';
+const REL = { 34: [7399311, 2353630], '34AS': [7399563, 19063554], '34BZ': [18769049, 19026432], '34C': [18769050, 19063703], '34B': [18769051, 19026431], '34G': [14041331, 19021153], '34Z': [2786585, 19060016] };
+const cache = process.argv[2]; let J; if (cache && fs.existsSync(cache)) J = JSON.parse(fs.readFileSync(cache)); else {
+  const q = `[out:json][timeout:120];relation(id:${Object.values(REL).flat().join(',')});out body;way(r);out tags geom;`, r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'User-Agent': 'istanbul-sim-build', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) }); if (!r.ok) throw new Error('Overpass ' + r.status); J = await r.json(); if (cache) fs.writeFileSync(cache, JSON.stringify(J)); }
+const { decodePts, LL } = await (async () => { const { build } = await import('esbuild'), o = await build({ entryPoints: ['src/data.js'], bundle: true, format: 'esm', platform: 'node', write: false, loader: { '.gz': 'base64' } }); return import('data:text/javascript;base64,' + Buffer.from(o.outputFiles[0].text).toString('base64')); })();
+const net = JSON.parse(zlib.gunzipSync(fs.readFileSync('data/net.json.gz'))), W = new Map(J.elements.filter(e => e.type === 'way').map(w => [w.id, w])), STEP = 10;
+const own = t => t.highway === 'busway' || /etrob/.test(t.name || '') || t.access === 'no' || t.bus === 'designated';
+// (x,z) noktasında, verilen yönle aynı (opp: ters) giden en yakın parça: [yanal uzaklık (sağ +), etiket]
+const near = (S, x, z, hx, hz, opp) => { let m = 60, r = null; for (const s of S) { const vx = s[2] - s[0], vz = s[3] - s[1], L = Math.hypot(vx, vz) || 1, d = (vx * hx + vz * hz) / L; if (opp ? d > -.8 : d < .8) continue; const u = Math.max(0, Math.min(1, ((x - s[0]) * vx + (z - s[1]) * vz) / L / L)), a = s[0] + vx * u - x, b = s[1] + vz * u - z, e = Math.hypot(a, b); if (e < m) { m = e; r = [b * hx - a * hz, s[4]]; } } return r; };
+const segs = (p, t) => p.slice(1).map((b, i) => [...p[i], ...b, t]), out = {};
+for (const l of net.lines) { if (l.k !== 'metrobus') continue; if (!REL[l.r]) { console.log('ilişki yok', l.r); continue; }
+  const P = l.v.map(v => decodePts(v.p)); out[l.r] = l.v.map((v, d) => {
+    const p = P[d], opp = P[1 - d] ? segs(P[1 - d]) : [], ws = []; const rel = J.elements.find(e => e.type === 'relation' && e.id === REL[l.r][d]); for (const m of rel.members) { const w = m.type === 'way' && W.get(m.ref); if (!w || !w.tags?.highway || /platform/.test(m.role)) continue; const g = w.geometry.map(q => LL(q.lat, q.lon)); ws.push(...segs(g, w.tags), ...segs(g.slice().reverse(), w.tags)); }
+    const S = []; let c = 0, last = null; for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], L = Math.hypot(bx - ax, bz - az); if (!L) continue; const hx = (bx - ax) / L, hz = (bz - az) / L; for (let t = Math.ceil(c / STEP) * STEP - c; t < L; t += STEP) { const x = ax + hx * t, z = az + hz * t, w = near(ws, x, z, hx, hz), o = near(opp, x, z, hx, hz, true); const z0 = w && !own(w[1]) ? 'M' : !o ? 'R' : o[0] > 1.5 ? 'L' : o[0] < -1.5 ? 'R' : null; S.push([c + t, z0]); } c += L; }
+    // çizgi ortak çizilmişse taraf öncekinden sürer; kısa titremeler komşusuna katılır
+    for (const q of S) if (q[1]) { if (!last) for (const k of S) { if (k === q) break; k[1] = q[1]; } last = q[1]; } else q[1] = last === 'M' ? 'R' : last;
+    for (let pass = 0; pass < 3; pass++) for (let i = 0; i < S.length;) { let j = i; while (j < S.length && S[j][1] === S[i][1]) j++; if (i && j < S.length && (j - i) * STEP < (S[i][1] === 'M' ? 60 : 180)) for (let k = i; k < j; k++) S[k][1] = S[i - 1][1]; i = j; }
+    const Z = []; for (const [s, z] of S) if (Z.at(-1) !== z) Z.push(Math.round(s), z); console.log(l.r, d, v.s[0], '→', v.s.at(-1), Math.round(c), JSON.stringify(Z)); return Z; }); }
+fs.writeFileSync('data/metrobus.json', JSON.stringify(out)); console.log('yazıldı', fs.statSync('data/metrobus.json').size, 'bayt');

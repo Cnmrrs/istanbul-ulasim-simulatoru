@@ -1,0 +1,18 @@
+// Ortak gürültü dokusu ve yüksekliğe bağlı, güneşe doğru parlayan sis.
+import * as THREE from 'three';
+import { rng } from './data.js';
+const N = 256; export const noiseData = (() => { // R,G: döşenebilir fraktal gürültü; B: ince; A: beyaz
+  const r = rng(77), D = new Uint8Array(N * N * 4), lat = (p, sd) => { const q = rng(sd), g = new Float32Array(p * p).map(() => q()); return (x, y) => { const fx = x / N * p, fy = y / N * p, i = fx | 0, j = fy | 0; let a = fx - i, b = fy - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); const i1 = (i + 1) % p, j1 = (j + 1) % p; return (g[j * p + i] * (1 - a) + g[j * p + i1] * a) * (1 - b) + (g[j1 * p + i] * (1 - a) + g[j1 * p + i1] * a) * b; }; };
+  const chan = (c, P, amp, sd) => { const L = P.map((p, i) => lat(p, sd + i)), F = new Float32Array(N * N); let lo = 9, hi = -9; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; L.forEach((f, i) => v += f(x, y) * amp ** i); F[y * N + x] = v; lo = Math.min(lo, v); hi = Math.max(hi, v); } for (let i = 0; i < N * N; i++) D[i * 4 + c] = (F[i] - lo) / (hi - lo) * 255; };
+  chan(0, [4, 8, 16, 32, 64], .52, 10); chan(1, [8, 16, 32, 64], .55, 30); chan(2, [32, 64, 128], .6, 50); for (let i = 0; i < N * N; i++) D[i * 4 + 3] = r() * 255; return D; })();
+export function noise(u, v, c = 0) { u = (u - Math.floor(u)) * N - .5; v = (v - Math.floor(v)) * N - .5; const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, g = (x, y) => noiseData[(((y + N) % N) * N + (x + N) % N) * 4 + c] / 255; return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b; }
+let nt = null; export function noiseTex() { if (nt) return nt; nt = new THREE.DataTexture(noiseData, N, N, THREE.RGBAFormat); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.minFilter = THREE.LinearMipmapLinearFilter; nt.magFilter = THREE.LinearFilter; nt.generateMipmaps = true; nt.anisotropy = 4; nt.needsUpdate = true; return nt; }
+// düz nesneler: bütün malzemeler aynı değeri paylaşır (three.js bunları kopyalamaz)
+export const fogP = { x: 0, y: 0, z: 0, w: 0 }, fogSun = { x: 0, y: 1, z: 0 }, fogCol = { x: 1, y: 1, z: 1 };
+const C = THREE.ShaderChunk; if (!C.fog_vertex.includes('vFogW')) {
+  C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(/return mix\( 1\.0, shadow, shadowIntensity \);/, 'vec2 shE = abs(shadowCoord.xy - .5) * 2.; return mix(1., shadow, shadowIntensity * (1. - smoothstep(.8, .98, max(shE.x, shE.y))));');
+  C.fog_pars_vertex = '#ifdef USE_FOG\nvarying float vFogDepth; varying vec3 vFogW;\n#endif'; C.fog_vertex = '#ifdef USE_FOG\nvFogDepth = -mvPosition.z; vFogW = mvPosition.xyz * mat3(viewMatrix);\n#endif';
+  C.fog_pars_fragment = '#ifdef USE_FOG\nuniform vec3 fogColor; uniform vec4 fogP; uniform vec3 fogSun, fogCol; varying float vFogDepth; varying vec3 vFogW;\n#ifdef FOG_EXP2\nuniform float fogDensity;\n#else\nuniform float fogNear, fogFar;\n#endif\n#endif';
+  C.fog_fragment = '#ifdef USE_FOG\nfloat fgL = length(vFogW); vec3 fgD = vFogW / max(fgL, .001);\n#ifdef FOG_EXP2\nfloat fgE = fogDensity * fgL; float fgH = fogP.x * vFogW.y; fgE *= abs(fgH) > .001 ? clamp((1. - exp(-fgH)) / fgH, .05, 2.) : 1.; float fogFactor = 1. - exp(-fgE * fgE);\n#else\nfloat fogFactor = smoothstep(fogNear, fogFar, vFogDepth);\n#endif\nvec3 fgC = mix(fogColor, fogCol, pow(max(dot(fgD, fogSun), 0.), 9.) * fogP.w); gl_FragColor.rgb = mix(gl_FragColor.rgb, fgC, fogFactor);\n#endif';
+  for (const k in THREE.ShaderLib) Object.assign(THREE.ShaderLib[k].uniforms, { fogP: { value: fogP }, fogSun: { value: fogSun }, fogCol: { value: fogCol } });
+}

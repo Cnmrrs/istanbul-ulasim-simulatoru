@@ -1,0 +1,6 @@
+// Anonsu gereken durak adlarını ve aktarma hatlarını listeler: node tools/list-anons.mjs <çıktı.json>
+import { build } from 'esbuild'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { pathToFileURL } from 'url';
+const out = await build({ stdin: { contents: `export * from './data.js'; export * from './track.js'; export * from './kinds.js';`, resolveDir: 'src' }, bundle: true, format: 'esm', platform: 'node', write: false, loader: { '.gz': 'base64' } });
+const f = path.join(os.tmpdir(), `istsim-anons-${process.pid}.mjs`); fs.writeFileSync(f, out.outputFiles[0].text); const { loadNet, net, Track, spec } = await import(pathToFileURL(f)); fs.unlinkSync(f); await loadNet(() => { });
+const rail = new Set, bus = new Set, refs = new Set; for (const l of net.lines) for (let d = 0; d < l.v.length; d++) { for (const n of l.v[d].s) (l.k === 'bus' ? bus : rail).add(n); if (l.k !== 'bus') { if (l.r) refs.add(l.r); for (const s of new Track(l, d, spec(l)).stops) s.tr.forEach(r => refs.add(r)); } }
+fs.writeFileSync(process.argv[2], JSON.stringify({ rail: [...rail], bus: [...bus].filter(n => !rail.has(n)), refs: [...refs] })); console.log(rail.size, bus.size, [...refs].join(' | '));
