@@ -137,3 +137,9 @@ Denetim: `node tools/check-ariza.mjs 60 0/3` (parça 0–2 aynı anda çalışt�
 ## Kariyer
 
 `src/kariyer.js`: üç seferlik vardiya, her gün değişen görev, maaş, kıdem, araç belgesi ve hat açma. Ücretler `ARAC`, kıdemler `LV` tablosundadır. Kayıt tarayıcıda `istsim.kar` adıyla durur. Serbest sürüşü etkilemez, orada bütün hatlar açıktır. Otomatik sürülen süre maaşı düşürür.
+
+## Gamepad
+
+`src/pad.js`: tarayıcının Gamepad arayüzünü okur; sürüş, bakış ve menü gezinme buradadır. Tuş listesi `padKeys`, düğme adları `N` tablosundadır (Xbox, PlayStation, Nintendo). Karayolunda tetikler gaz ve freni 0–1 arasında verir (`sim.ped`), çubuk `st.cmd` değerini ayarlar. Raylı hatta tetikler çekiş kademesidir, çubuk makası çevirir.
+
+Tarayıcı gamepad'i ancak bir düğmesine basılınca gösterir. "standard" eşlemesi olmayan eski kumandalarda düğme yerleri farklı olabilir. Titreşim Ayarlar'dan kapatılır.

@@ -22,6 +22,7 @@ Kurulum gerekmez. `dist` klasöründeki dosyalar bir arada durmalıdır. Gerçek
 - Yolcu modu: araca bin, yerini seç, camdan bak, istediğin durakta in
 - İsteğe bağlı arızalar: kapı, enerji, sinyal, motor ve hasta yolcu
 - Hatta göre araç renkleri; Ayasofya, Galata Kulesi, Kız Kulesi, Haydarpaşa gibi simge yapılar
+- Gamepad desteği: Xbox, PlayStation ve benzeri kumandalarla sürüş ve menü
 - Türkçe durak anonsları
 - İstanbul – Ankara, Konya – Karaman ve Sivas YHT hatları
 
